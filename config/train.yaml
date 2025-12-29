@@ -1,0 +1,131 @@
+# ===============================
+# Global defaults
+# ===============================
+Global:
+  max_length: 256          # sequence length (including BOS/EOS)
+  vocab_size: 8000
+  vocab_model_type: bpe
+  device: 1
+  model_prefix: tinystories_bpe
+  seed: 123
+  mode: full_training # one_batch, two_hundred_sample, full_training
+  exp_dir: ./experiments
+  # exp_name: Experiment_1
+  # exp_description: 'LR warmup + decay'
+  # exp_name: Experiment_2
+  # exp_description: 'Without warmup to show instability/divergence'
+  # exp_name: Experiment_3
+  # exp_description: 'Without Gradient clipping'
+  # exp_name: Experiment_4
+  # exp_description: 'Adam Optimizer'
+  exp_name: Experiment_7
+  exp_description: ''
+
+# ===============================
+# Token budgets (PRIMARY CONTROL)
+# ===============================
+token_budgets:
+  one_batch: 3_000_000
+  two_hundred_sample: 6_300_000
+  full_training: 40_000_000
+
+# ===============================
+# Architecture
+# ===============================
+model:
+  d_model: 512
+  d_ff: 2048
+  num_heads: 8
+  dropout: 0.1
+  layers: 6
+  activation: gelu # relu, gelu
+
+# ===============================
+# Data
+# ===============================
+data:
+  train: ./data/tokenizer_train_10k.txt
+  valid: ./data/tokenizer_valid_1k.txt
+  sample: ./data/tokenizer_train_200.txt
+
+# ===============================
+# Training modes
+# ===============================
+modes:
+
+  one_batch:
+    description: >
+      Single-batch overfit sanity check.
+      Verifies forward pass, backward pass, masking, optimizer wiring.
+
+    dataset: train_full
+    batch_size: 16
+    shuffle: false
+    dropout: false
+
+    optimizer:
+      lr: 1.0e-3
+      weight_decay: 0.0
+      betas: [0.9, 0.95]
+      clip_grad: false
+
+    scheduler:
+      enabled: false
+      warmup_fraction: 0.0
+
+    evaluation:
+      enabled: false
+
+  two_hundred_sample:
+    description: >
+      Memorization sanity check on small dataset.
+      Ensures model capacity and learning dynamics are correct.
+
+    dataset: train_200
+    batch_size: 16
+    shuffle: true
+    dropout: false
+
+    optimizer:
+      lr: 1.0e-3
+      weight_decay: 0.0
+      betas: [0.9, 0.95]
+      clip_grad: true
+      clip_norm: 1.0
+
+    scheduler:
+      enabled: true
+      type: cosine
+      warmup_fraction: 0.03
+
+    evaluation:
+      enabled: false
+
+  full_training:
+    description: >
+      Full training run with validation.
+      Measures generalization, convergence, and stability.
+
+    dataset: train_full
+    batch_size: 32     # can be increased to 64 if GPU allows
+    val_batch_size: 512
+    shuffle: true
+    dropout: true
+
+    optimizer:
+      optim: AdamW # Adam, AdamW
+      lr: 3.0e-4
+      weight_decay: 0.1
+      betas: [0.9, 0.95]
+      clip_grad: false
+      clip_norm: 1.0
+
+    scheduler:
+      enabled: true
+      type: cosine
+      warmup_fraction: 0.00
+
+    evaluation:
+      enabled: true
+      eval_every_tokens: 50_000
+      validation_dataset: valid

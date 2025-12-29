@@ -1,0 +1,7 @@
+# directories
+/notebooks
+/.ipynb_checkpoints
+/data
+
+# Python
+__pycache__/

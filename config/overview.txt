@@ -1,0 +1,85 @@
+Goal: To understand autoregressive training dynamics of GPT-1
+
+Model size: 20M-40M max
+
+Dataset: TinyStories
+    Train: 10k stories
+    valid: 1k stories
+    
+Tokenizer: BPE or Unigram
+    Vocab Size: 8k-16k
+    Train tokenizer only on training split
+    Sequence length: 128
+    
+Hard requirement: You must be able to overfit 5k–10k samples.
+
+Architecture
+    Decoder-only Transformer
+    Layers : 6
+    Heads  : 8
+    d_model: 512
+    d_ff   : 2048
+    Positional encoding: sinusoidal (not RoPE yet)
+    LayerNorm: pre-LN
+    Explicitly include:
+        Causal mask (strictly upper triangular)
+        Token shift:
+            input  = tokens[:-1]
+            target = tokens[1:]
+        
+Loss & optimization:
+    Loss: Cross-entropy
+    Optimizer: AdamW
+    lr = 3e-4
+    betas = (0.9, 0.95)
+    weight decay = 0.1
+    LR schedule:
+        Warmup: 0.03 * total_steps
+        Then cosine decay
+    Gradient clipping: 1.0
+
+Done  
+Training sanity checks:
+    Checkpoint A: sanity
+            Train on 1 batch
+                Expected:
+                    Train loss → near 0 (very fast)
+                    Val loss → terrible, If this doesn’t happen → bug.
+    Checkpoint B: Overfitting
+        Train on tiny subset
+            Expected:
+                Train loss → near 0
+                Val loss → terrible, If this doesn’t happen → bug.
+
+Mandatory experiment:
+    (Done) LR warmup + decay (not optional)
+    (Done)Run once without warmup. Show instability/divergence: If you don’t see it, your model is too small or your LR is wrong.
+    (Done) Adam vs AdamW (explain why AdamW)
+    (Done) Gradient clipping (prove instability without it)
+
+Ablation checks:
+    Checkpoint A: Mask ablation
+        Remove causal mask
+        Observe:
+            Faster loss drop
+            Unrealistically good validation. Explain why this is cheating.
+    Checkpoint B: Positional encoding ablation
+        Remove positional encoding
+        Observe:
+            Loss decreases slowly
+            Generation collapses to bag-of-words
+    Checkpoint C: Single-head vs multi-head comparison
+
+Generation (this exposes real understanding)
+Implement all three:
+    Greedy decoding. You must observe Repetition loops with greedy
+    Temperature sampling. You must observe Nonsense with high temperature
+    Top-k or nucleus sampling. You must observe Improvement with top-k
+    
+Failure modes you must document (write this down)
+    You should be able to explain:
+    Exposure bias
+    Why repetition happens
+    Why long-range coherence fails
+    Why small models memorize phrasing
+    If you can’t name the failure, you didn’t learn anything.
